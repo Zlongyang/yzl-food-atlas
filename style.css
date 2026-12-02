@@ -29,3 +29,21 @@ button.item-tag:hover{background:#d9e4cd}.slot-tags{display:flex;flex-wrap:wrap;
 .wearable-scope,.wearable-empty{font-size:12px;font-weight:400;color:var(--muted)}
 .wearable-description{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font-size:12px;color:var(--ink)}
 @media(max-width:720px){#summary.books{gap:5px}.book-tab{min-height:57px;gap:6px;padding:7px 8px}.book-tab b{font-size:13px}.book-tab img{width:25px;height:25px}}
+.atlas-search{margin-left:auto;display:flex;align-items:center;gap:9px;min-width:0;background:var(--cream);border:1px solid #cbd3bc;border-radius:8px;padding:7px 10px}
+.atlas-search label{font-size:13px;font-weight:650;white-space:nowrap;color:var(--leaf)}
+.atlas-search input{width:clamp(125px,14vw,205px);min-width:0;border:0;background:transparent;font-size:13px}
+.atlas-search input::-webkit-search-cancel-button{display:none}
+.atlas-search button,.hit-books button{color:var(--leaf);font-size:12px}
+.atlas-search button{border-left:1px solid var(--line);padding:0 0 0 8px}
+.top .edition{margin-left:0;white-space:nowrap}
+#item-results{padding-top:32px;padding-bottom:32px}
+#item-results h1{font-size:24px}
+#item-matches{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:12px}
+.item-hit{min-width:0;display:grid;grid-template-columns:68px minmax(0,1fr);align-items:center;gap:13px;padding:12px;background:var(--paper);border:1px solid var(--line);border-radius:9px}
+.item-hit .art{height:68px;border-radius:5px}.item-hit .art img{width:45px;height:45px}
+.hit-name{font-size:15px;font-weight:700;padding:0;text-align:left}.hit-name:hover,.hit-books button:hover{text-decoration:underline}
+.item-hit small,.item-hit code{display:block;font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+.hit-books{display:flex;gap:5px;margin-top:7px}.hit-books button{border-radius:4px;padding:1px 6px;background:#e9efdf}
+#item-pager{display:flex;justify-content:center;align-items:center;gap:14px;margin-top:18px;font-size:13px}
+#item-pager button{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:4px 11px}
+@media(max-width:850px){.top{height:auto;min-height:62px;flex-wrap:wrap;gap:4px 14px;padding-top:8px;padding-bottom:8px}.top nav{margin-left:auto;align-self:stretch}.top .edition{display:none}.atlas-search{flex-basis:100%;margin-top:4px}.atlas-search input{flex:1}}

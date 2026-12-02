@@ -41,6 +41,55 @@
     }
   }
   function knownBook(key){return Object.hasOwn(books,key)?key:'foods';}
+  const itemIndex=new Map();
+  for(const [bookKey,book] of Object.entries(books)){
+    for(const item of book.entries){
+      let hit=itemIndex.get(item.id);
+      if(!hit){
+        hit={item,books:[],terms:new Set([item.id,item.mod,item.modId])};
+        itemIndex.set(item.id,hit);
+      }
+      hit.books.push(bookKey);
+      hit.terms.add(item.name);
+      hit.terms.add(item.category);
+      hit.terms.add(book.label);
+      for(const slot of item.slots||[])hit.terms.add(slot.name);
+    }
+  }
+  const searchItems=[...itemIndex.values()].map(({item,books,terms})=>({
+    item,books,keywords:[...terms].join(' ').toLowerCase()
+  }));
+  let matchPage=1;
+  function showItemSearch(){
+    const query=$('item-search').value.trim().toLowerCase();
+    $('collection').hidden=!!query;
+    $('item-results').hidden=!query;
+    $('clear-item-search').hidden=!query;
+    if(!query)return;
+    const words=query.split(/\s+/);
+    const matches=searchItems.filter(hit=>words.every(word=>hit.keywords.includes(word)));
+    function rank({item}){
+      const name=item.name.toLowerCase(),path=item.id.split(':')[1];
+      if(query===name||query===item.id||query===path)return 0;
+      if(name.startsWith(query)||path.startsWith(query))return 1;
+      if(name.includes(query)||item.id.includes(query))return 2;
+      return 3;
+    }
+    matches.sort((a,b)=>rank(a)-rank(b)||names.compare(a.item.name,b.item.name));
+    const size=24,pages=Math.max(1,Math.ceil(matches.length/size));
+    matchPage=Math.max(1,Math.min(matchPage,pages));
+    $('item-match-count').textContent=matches.length.toLocaleString('zh-CN')+' 种物品';
+    $('item-matches').innerHTML=matches.slice((matchPage-1)*size,matchPage*size).map(({item,books:available})=>{
+      const details=available.map(key=>'<button data-hit-book="'+esc(key)+'" data-hit-id="'+esc(item.id)+'" aria-label="'+esc(item.name+' · '+books[key].label)+'">'+books[key].label+'</button>').join('');
+      const wearable=books.curios.byId.get(item.id);
+      return '<article class="item-hit">'+visual(item,false,false)+'<div><button class="hit-name" data-hit-book="'+available[0]+'" data-hit-id="'+esc(item.id)+'">'+esc(item.name)+'</button><small>'+esc(item.mod)+'</small><code>'+esc(item.id)+'</code><div class="hit-books">'+details+'</div>'+(wearable?wearableCardFacts(wearable,'all'):'')+'</div></article>';
+    }).join('')||'<p class="blank">没有找到这个物品。可尝试名称的一部分或物品 ID。</p>';
+    $('item-pager').innerHTML=pages>1?'<button data-hit-page="-1" '+(matchPage===1?'disabled':'')+'>上一页</button><span>'+matchPage+' / '+pages+'</span><button data-hit-page="1" '+(matchPage===pages?'disabled':'')+'>下一页</button>':'';
+  }
+  function clearItemSearch(){
+    if(!$('item-search').value)return;
+    $('item-search').value='';matchPage=1;showItemSearch();
+  }
   const cropForFood=new Map();
   for(const crop of books.crops.entries){
     for(const id of new Set([crop.id,...(crop.harvest||[]).map(item=>item.id)])){
@@ -68,10 +117,10 @@
     team=quests.teams.find(t=>t.members.includes(p.uuid));complete=team?.known?new Set(team.completed):null;taskDone=new Set(team?.completedTasks||[]);
     awards=p.sourceStatus?.advancements==='ok'?new Map(p.foodAdvancements.map(a=>[a.id,a])):null;
   }
-  function permalink(food, entry){
-    const u=new URLSearchParams({view:state.view,player:state.name});
-    if(state.view==='wiki')u.set('book',state.book);
-    if(state.filter!=='all')u.set('filter',state.filter);
+  function permalink(food, entry, detailBook){
+    const u=new URLSearchParams({view:detailBook?'wiki':state.view,player:state.name});
+    if(detailBook||state.view==='wiki')u.set('book',detailBook||state.book);
+    if(!detailBook&&state.filter!=='all')u.set('filter',state.filter);
     if(food)u.set('food',food);
     if(entry)u.set('entry',entry);
     history.replaceState(null,'','#'+u);
@@ -91,7 +140,7 @@
     $('section-type').hidden=wiki;
     $('section-type').textContent=task?'QUEST JOURNAL':'FOOD INDEX';
     $('section-title').textContent=task?'任务与成就':wiki?book.title:'玩家饮食图鉴';
-    $('search').placeholder=task?'搜索任务、章节或进度名称':'搜索'+(wiki?book.search:books.foods.search);
+    $('search').placeholder=task?'搜索任务、章节或进度名称':wiki?'在'+book.label+'中搜索':'搜索'+books.foods.search;
     $('summary').classList.toggle('books',wiki);
     if(wiki){
       $('summary').innerHTML=Object.entries(books).map(([key,b])=>'<button class="book-tab" data-book="'+key+'" aria-pressed="'+(key===state.book)+'">'+
@@ -173,13 +222,13 @@
     return (entry.tooltip||'').replace(/<(?:br2?|clear)\s*\/>/gi,'\n')
       .replace(/<&[\da-fk-or]>/gi,'').replace(/<percent\/>/gi,'%').replace(/<playername>/gi,'玩家').trim();
   }
-  function wearableCardFacts(entry){
-    const attributes=wearableAttributes(entry,state.filter);
+  function wearableCardFacts(entry,slot=state.filter){
+    const attributes=wearableAttributes(entry,slot);
     const description=wearableDescription(entry);
     const values=attributes.map(({label,scope})=>'<span class="wearable-value">'+esc(label)+
       (scope?' <span class="wearable-scope">（'+esc(scope)+'）</span>':'')+'</span>').join('');
     const empty=!values&&(!description||entry.attributes?.length)
-      ?'<span class="wearable-empty">'+(state.filter!=='all'&&entry.attributes?.length?'此槽位暂无数值记录':'暂无佩戴属性记录')+'</span>':'';
+      ?'<span class="wearable-empty">'+(slot!=='all'&&entry.attributes?.length?'此槽位暂无数值记录':'暂无佩戴属性记录')+'</span>':'';
     const note=description?'<span class="wearable-description">'+esc(description)+'</span>':'';
     return '<div class="wearable-facts">'+values+empty+note+'</div>';
   }
@@ -246,21 +295,21 @@
     return '<h3>可佩戴槽位</h3>'+tags+(attributes?'<h3>佩戴属性</h3><ul>'+attributes+'</ul>':'')+
       (entry.tooltip?'<h3>物品说明</h3><p class="entry-tooltip">'+esc(wearableDescription(entry))+'</p>':'');
   }
-  function entryDetail(id){
-    const book=books[state.book],entry=book.byId.get(id);
-    if(!entry || state.book==='foods')return;
+  function entryDetail(id,detailBook){
+    const key=detailBook||state.book,book=books[key],entry=book.byId.get(id);
+    if(!entry || key==='foods')return;
     const source=db.itemSources?.items?.[id]||{};
     const recipes=source.recipes?.length?source.recipes:(entry.recipes||[]);
     const sources=[...new Set([...(entry.sources||[]),...(source.sources||[])])];
-    const details=state.book==='crops'?cropDetails(entry):curioDetails(entry);
+    const details=key==='crops'?cropDetails(entry):curioDetails(entry);
     const notes=(entry.notes||[]).length?'<h3>补充说明</h3>'+bullets(entry.notes):'';
     const html='<div class="dialogcontent"><div class="kicker">'+esc(book.label)+' · '+esc(entry.mod)+'</div><h2>'+esc(entry.name)+'</h2><code>'+esc(id)+'</code>'+details+
       '<h3>获取方式</h3>'+(sources.length?sourceList(sources):'<p>当前快照未收录获取来源。</p>')+
       '<h3>制作配方 · '+recipes.length+'</h3>'+(recipeRows(recipes)||'<p>当前快照未收录固定配方。</p>')+notes+'</div>';
-    permalink(null,id);
+    permalink(null,id,detailBook);
     modal(visual(entry,true,false)+html);
   }
-  function foodDetail(id){
+  function foodDetail(id,detailBook){
     const f=byId.get(id);if(!f)return;
     const recipes=recipeRows(f.recipes);
     const qs=(related.get(id)||[]).map(q=>'<li><button class="linkbtn" data-task="'+esc(q.id)+'" data-kind="ftb">'+esc(q.title)+'</button> · '+(complete?(complete.has(q.id)?'已完成':'待完成'):'未知')+'</li>').join('');
@@ -268,7 +317,7 @@
     const properties=f.nutrition==null&&sp==null?'当前数据未提供固定饱食值或饱和度。':
       '饱食值 '+(f.nutrition==null?'未知':esc(f.nutrition)+' 点')+'　饱和度 '+(sp==null?'未知':esc(Number(sp.toFixed(2)))+' 点');
     const customNote=f.kind==='custom'?'<p>此物品采用自定义'+(f.useAction==='drink'?'饮用':'进食')+'机制。玩家存档中有食用记录时才计入个人进度。</p>':'';
-    permalink(id);modal(visual(f,true)+'<div class="dialogcontent"><div class="kicker">'+esc(f.mod)+' · '+esc(f.category)+'</div><h2>'+esc(f.name)+'</h2><code>'+esc(id)+'</code><h3>'+esc(p.name)+' 的记录</h3><p>'+consumption(f)+' · '+(quantity===null?'制作统计未知':quantity?'累计制作 '+quantity+' 件':'无制作记录')+'</p>'+customNote+'<h3>食用属性</h3><p>'+properties+'</p><h3>获取方式</h3>'+(f.sources?.length?bullets(f.sources):'<p>当前数据未提供获取途径。</p>')+'<h3>制作配方 · '+f.recipes.length+'</h3>'+(recipes||'<p>整合包中未找到可读取的制作配方。</p>')+(qs?'<h3>关联团队任务</h3><ul>'+qs+'</ul>':'')+'</div>');
+    permalink(id,null,detailBook);modal(visual(f,true)+'<div class="dialogcontent"><div class="kicker">'+esc(f.mod)+' · '+esc(f.category)+'</div><h2>'+esc(f.name)+'</h2><code>'+esc(id)+'</code><h3>'+esc(p.name)+' 的记录</h3><p>'+consumption(f)+' · '+(quantity===null?'制作统计未知':quantity?'累计制作 '+quantity+' 件':'无制作记录')+'</p>'+customNote+'<h3>食用属性</h3><p>'+properties+'</p><h3>获取方式</h3>'+(f.sources?.length?bullets(f.sources):'<p>当前数据未提供获取途径。</p>')+'<h3>制作配方 · '+f.recipes.length+'</h3>'+(recipes||'<p>整合包中未找到可读取的制作配方。</p>')+(qs?'<h3>关联团队任务</h3><ul>'+qs+'</ul>':'')+'</div>');
     const effectLines=(f.effects||[]).map(e=>e.name+' '+(e.amplifier+1)+' 级 · '+(e.durationTicks/20)+' 秒 · '+(Math.round(e.chance*1000)/10)+'%');
     const traits=[f.alwaysEat?'可随时食用':'',f.fastFood?'快速食用':'',f.meat?'肉类':''].filter(Boolean);
     const info=(f.tooltip?'<p>'+esc(f.tooltip)+'</p>':'')+(traits.length?'<p class="meta">'+traits.join(' · ')+'</p>':'')+(effectLines.length?'<h3>食用效果</h3>'+bullets(effectLines):'');
@@ -304,21 +353,40 @@
   }
   document.addEventListener('click',ev=>{
     const b=ev.target.closest('button,a.brand');if(!b)return;
+    if(b.matches('.brand')||b.dataset.view)clearItemSearch();
     if(b.matches('.brand')){ev.preventDefault();state.view='journal';reset();refresh();}
+    else if(b.id==='clear-item-search'){clearItemSearch();$('item-search').focus();}
+    else if(b.dataset.hitPage){matchPage+=Number(b.dataset.hitPage);showItemSearch();$('item-search').focus();}
+    else if(b.dataset.hitBook){
+      const {hitId,hitBook}=b.dataset;
+      if(hitBook==='foods')foodDetail(hitId,'foods');else entryDetail(hitId,hitBook);
+    }
     else if(b.dataset.view){state.view=b.dataset.view;reset();refresh();}
     else if(b.dataset.book){selectBook(b.dataset.book);}
     else if(b.dataset.player){state.name=b.dataset.player;state.page=1;refresh();}
     else if(b.dataset.filter){state.filter=b.dataset.filter;state.page=1;render();permalink();}
     else if(b.dataset.page){state.page+=Number(b.dataset.page);render();$('browser').scrollIntoView({block:'start'});}
-    else if(b.dataset.entry){if(b.dataset.library)selectBook(b.dataset.library);entryDetail(b.dataset.entry);}
-    else if(b.dataset.slot){d.close();state.filter=b.dataset.slot;state.group='';state.query='';state.page=1;refresh();}
-    else if(b.dataset.food){if(state.view==='wiki'&&state.book!=='foods')selectBook('foods');foodDetail(b.dataset.food);}
+    else if(b.dataset.entry){
+      if(!$('item-results').hidden)entryDetail(b.dataset.entry,b.dataset.library);
+      else{if(b.dataset.library)selectBook(b.dataset.library);entryDetail(b.dataset.entry);}
+    }
+    else if(b.dataset.slot){clearItemSearch();d.close();state.view='wiki';state.book='curios';state.filter=b.dataset.slot;state.group='';state.query='';state.page=1;refresh();}
+    else if(b.dataset.food){
+      if(!$('item-results').hidden)foodDetail(b.dataset.food,'foods');
+      else{if(state.view==='wiki'&&state.book!=='foods')selectBook('foods');foodDetail(b.dataset.food);}
+    }
     else if(b.dataset.task)taskDetail(b.dataset.task,b.dataset.kind);
     else if(b.classList.contains('close'))d.close();
     else if(b.id==='about'){
       const scope=Object.entries({作物:db.crops,食物:catalog,饰品:db.curios}).map(([label,section])=>section?.coverage?.method?'<h3>'+label+'百科</h3><p>'+esc(section.coverage.method)+'</p>':'').join('');
       modal('<div class="dialogcontent"><div class="kicker">香草纪元 2.7.1 / 85903</div><h2>数据来源与统计口径</h2><h3>饮食与制作</h3><p>食用进度取自每个角色的生活调味料清单。摆盘料理和特殊食饮只有在清单中出现时才计入该角色的完成率。制作数量取自原版物品制作统计，部分模组灶台不会记数。</p><h3>任务与成就</h3><p>FTB 任务属于玩家当前队伍，持有、提交、制作分别按任务条件展示。个人成就来自角色自己的进度存档。</p>'+scope+'<h3>最近采集</h3><p>玩家 '+esc(date(players.updatedAt))+'　任务 '+esc(date(quests.generatedAt))+'（北京时间）</p></div>');
     }
+  });
+  $('item-search').addEventListener('input',()=>{matchPage=1;showItemSearch();});
+  $('item-search').addEventListener('keydown',e=>{
+    if(e.isComposing)return;
+    if(e.key==='Escape'&&e.target.value){e.preventDefault();clearItemSearch();}
+    if(e.key==='Enter'&&!$('item-results').hidden){e.preventDefault();$('item-matches').querySelector('.hit-name')?.click();}
   });
   $('search').addEventListener('input',e=>{state.query=e.target.value;state.page=1;render();});
   $('group').addEventListener('change',e=>{state.group=e.target.value;state.page=1;render();});
@@ -330,6 +398,7 @@
   });
   d.addEventListener('close',()=>{if(!d.open)permalink();});
   window.addEventListener('hashchange',()=>{
+    clearItemSearch();
     const route=new URLSearchParams(location.hash.slice(1));
     reset();
     state.view=['wiki','tasks','journal'].includes(route.get('view'))?route.get('view'):'journal';
