@@ -8,7 +8,12 @@ dialog{width:min(620px,94vw);max-height:82vh;border:1px solid var(--line);paddin
 @media(max-width:720px){.top,main{padding-left:4%;padding-right:4%}.top{height:58px;gap:15px}.brand{font-size:17px;gap:5px}.brandmark{width:26px;height:29px;font-size:18px}nav{gap:8px}nav button{font-size:12px}.edition{display:none}.hero{margin:14px 0;min-height:143px;padding:16px 20px}.hero h1{font-size:37px}.hero p{font-size:12px;max-width:75%}.server{font-size:10px;right:8px;bottom:8px}.layout{display:block}aside{position:static}.sideheading{padding:8px 12px 0}.sideheading h2{font-size:13px}#players{display:flex;overflow:auto;padding:4px 7px}.traveler{width:auto;margin:0;flex:none;padding:7px}.traveler b{font-size:12px}.traveler small,.sidefoot,.traveler.active:after{display:none}.avatar{width:22px;height:22px}.work{margin-top:12px}#summary{padding:12px;gap:10px}.summaryname{font-size:15px}.stat strong{font-size:21px}.stats{gap:9px}.stat small{font-size:10px}.stat em{display:none}#browser{margin-top:17px}.subhead h2{font-size:21px}#cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.art{height:84px}.controls{gap:4px}.filters{gap:3px}.filters button{padding:4px 7px}.questwide{grid-column:1/-1}}
 .completion{display:block;color:var(--muted);font-size:10px;margin-top:4px}.dialogcontent details summary{color:var(--leaf);cursor:pointer;font-size:13px}.dialogcontent li{overflow-wrap:anywhere}
 
-#summary.books{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;border:0;padding:0;background:transparent}
+#summary.books{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;border:0;padding:0;background:transparent}
+.card-id{display:block;margin-top:3px;overflow-wrap:anywhere;color:var(--muted);font-size:11px}
+.atlas-sprite{display:inline-block;flex:none;width:56px;height:56px;background-size:1600% 1600%;background-repeat:no-repeat;image-rendering:pixelated}
+.bigart .atlas-sprite{width:80px;height:80px}
+.item-hit .atlas-sprite{width:45px;height:45px}
+.book-tab .atlas-sprite{width:40px;height:40px}
 .book-tab{display:flex;align-items:center;gap:14px;text-align:left;min-height:80px;padding:12px 16px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
 .book-tab[aria-pressed=true]{border-color:#648459;background:#e7eeda;box-shadow:inset 0 -3px #648459}
 .book-tab:hover{border-color:#879977}
@@ -27,8 +32,11 @@ button.item-tag:hover{background:#d9e4cd}.slot-tags{display:flex;flex-wrap:wrap;
 .wearable-facts{display:grid;gap:4px;margin-top:8px;padding-top:7px;border-top:1px solid var(--line);line-height:1.5;overflow-wrap:anywhere}
 .wearable-value{font-size:13px;font-weight:650;color:var(--leaf);font-variant-numeric:tabular-nums}
 .wearable-scope,.wearable-empty{font-size:12px;font-weight:400;color:var(--muted)}
+.effect-settings{display:grid;gap:2px;color:var(--ink);font-size:12px}
+.effect-settings b,.cardtext .effect-settings b{color:var(--ochre);font-size:11px}
 .wearable-description{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font-size:12px;color:var(--ink)}
-@media(max-width:720px){#summary.books{gap:5px}.book-tab{min-height:57px;gap:6px;padding:7px 8px}.book-tab b{font-size:13px}.book-tab img{width:25px;height:25px}}
+@media(max-width:1050px){#summary.books{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){#summary.books{gap:5px}.book-tab{min-height:57px;gap:6px;padding:7px 8px}.book-tab b{font-size:13px}.book-tab img,.book-tab .atlas-sprite{width:25px;height:25px}}
 .atlas-search{margin-left:auto;display:flex;align-items:center;gap:9px;min-width:0;background:var(--cream);border:1px solid #cbd3bc;border-radius:8px;padding:7px 10px}
 .atlas-search label{font-size:13px;font-weight:650;white-space:nowrap;color:var(--leaf)}
 .atlas-search input{width:clamp(125px,14vw,205px);min-width:0;border:0;background:transparent;font-size:13px}
